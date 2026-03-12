@@ -1,0 +1,24 @@
+<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Gestion des Employés</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Application de Gestion des Employés</h1>
+        <div class="menu">
+            <a href="employee" class="btn">Liste des Employés</a>
+            <a href="employee?action=new" class="btn">Ajouter un Employé</a>
+        </div>
+        
+        <div class="welcome">
+            <h2>Bienvenue dans l'application de gestion des employés</h2>
+            <p>Cette application permet de gérer les employés avec les opérations CRUD (Create, Read, Update, Delete).</p>
+            <p>Utilisez le menu ci-dessus pour naviguer dans l'application.</p>
+        </div>
+    </div>
+</body>
+</html>

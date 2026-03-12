@@ -1,0 +1,22 @@
+INDEX VERSION 1.134+C:\Users\RACHA\Desktop\TP4_App\.metadata\.plugins\org.eclipse.jdt.core
+4230231357.index
+830197181.index
+2083495974.index
+623555379.index
+2993282589.index
+4260111049.index
+2645829349.index
+410754697.index
+325707032.index
+3947569023.index
+32084811.index
+2094054195.index
+1028930792.index
+329215946.index
+3139463039.index
+2658798093.index
+2639814498.index
+1202974494.index
+1865797976.index
+4252387204.index
+282963902.index

@@ -1,0 +1,5 @@
+package ex.tp4.model;
+
+public class Employee {
+
+}

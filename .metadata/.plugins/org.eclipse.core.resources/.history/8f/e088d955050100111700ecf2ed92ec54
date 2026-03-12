@@ -1,0 +1,177 @@
+package ex.tp4.servlet;
+
+
+import jakarta.servlet.RequestDispatcher;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+
+@WebServlet(name = "EmployeeServlet", urlPatterns = {"/employee"})
+public class EmployeeServlet extends HttpServlet {
+    
+    private EmployeeDAO employeeDAO;
+    
+    @Override
+    public void init() throws ServletException {
+        employeeDAO = new EmployeeDAO();
+    }
+    
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+        
+        String action = request.getParameter("action");
+        
+        if (action == null) {
+            action = "list";
+        }
+        
+        try {
+            switch (action) {
+                case "new":
+                    showNewForm(request, response);
+                    break;
+                case "edit":
+                    showEditForm(request, response);
+                    break;
+                case "delete":
+                    deleteEmployee(request, response);
+                    break;
+                default:
+                    listEmployees(request, response);
+                    break;
+            }
+        } catch (Exception e) {
+            throw new ServletException(e);
+        }
+    }
+    
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+        
+        String action = request.getParameter("action");
+        
+        if (action == null) {
+            action = "list";
+        }
+        
+        try {
+            switch (action) {
+                case "add":
+                    addEmployee(request, response);
+                    break;
+                case "update":
+                    updateEmployee(request, response);
+                    break;
+                default:
+                    listEmployees(request, response);
+                    break;
+            }
+        } catch (Exception e) {
+            throw new ServletException(e);
+        }
+    }
+    
+    private void listEmployees(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+        
+        try {
+            request.setAttribute("employees", employeeDAO.getAllEmployees());
+            RequestDispatcher dispatcher = request.getRequestDispatcher("employeeList.jsp");
+            dispatcher.forward(request, response);
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new ServletException("Erreur lors de la récupération des employés", e);
+        }
+    }
+    
+    private void showNewForm(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+        
+        RequestDispatcher dispatcher = request.getRequestDispatcher("employeeForm.jsp");
+        dispatcher.forward(request, response);
+    }
+    
+    private void showEditForm(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+        
+        try {
+            int id = Integer.parseInt(request.getParameter("id"));
+            EmployeeBean employee = employeeDAO.getEmployeeById(id);
+            request.setAttribute("employee", employee);
+            RequestDispatcher dispatcher = request.getRequestDispatcher("employeeForm.jsp");
+            dispatcher.forward(request, response);
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new ServletException("Erreur lors de la récupération de l'employé", e);
+        }
+    }
+    
+    private void addEmployee(HttpServletRequest request, HttpServletResponse response) 
+            throws IOException, ServletException {
+        
+        try {
+            EmployeeBean employee = new EmployeeBean();
+            employee.setFirstName(request.getParameter("firstName"));
+            employee.setLastName(request.getParameter("lastName"));
+            employee.setEmail(request.getParameter("email"));
+            
+            String salaryStr = request.getParameter("salary");
+            if (salaryStr != null && !salaryStr.trim().isEmpty()) {
+                employee.setSalary(Double.parseDouble(salaryStr));
+            } else {
+                employee.setSalary(0.0);
+            }
+            
+            employeeDAO.addEmployee(employee);
+            response.sendRedirect("employee");
+        } catch (Exception e) {
+            e.printStackTrace();
+            request.setAttribute("error", "Erreur lors de l'ajout de l'employé: " + e.getMessage());
+            request.getRequestDispatcher("employeeForm.jsp").forward(request, response);
+        }
+    }
+    
+    private void updateEmployee(HttpServletRequest request, HttpServletResponse response) 
+            throws IOException, ServletException {
+        
+        try {
+            Employee employee = new Employee();
+            employee.setId(Integer.parseInt(request.getParameter("id")));
+            employee.setFirstName(request.getParameter("firstName"));
+            employee.setLastName(request.getParameter("lastName"));
+            employee.setEmail(request.getParameter("email"));
+            
+            String salaryStr = request.getParameter("salary");
+            if (salaryStr != null && !salaryStr.trim().isEmpty()) {
+                employee.setSalary(Double.parseDouble(salaryStr));
+            } else {
+                employee.setSalary(0.0);
+            }
+            
+            employeeDAO.updateEmployee(employee);
+            response.sendRedirect("employee");
+        } catch (Exception e) {
+            e.printStackTrace();
+            request.setAttribute("error", "Erreur lors de la mise à jour de l'employé: " + e.getMessage());
+            request.getRequestDispatcher("employeeForm.jsp").forward(request, response);
+        }
+    }
+    
+    private void deleteEmployee(HttpServletRequest request, HttpServletResponse response) 
+            throws IOException, ServletException {
+        
+        try {
+            int id = Integer.parseInt(request.getParameter("id"));
+            employeeDAO.deleteEmployee(id);
+            response.sendRedirect("employee");
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new ServletException("Erreur lors de la suppression de l'employé", e);
+        }
+    }
+}

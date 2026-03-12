@@ -1,0 +1,258 @@
+package ex.tp4.servlet;
+
+import ex.tp4.dao.EmployeeDAO;
+import ex.tp4.model.Employee;
+import javax.servlet.RequestDispatcher;
+import javax.servlet.ServletException;
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.Enumeration;
+
+public class EmployeeServlet extends HttpServlet {
+    
+    private EmployeeDAO employeeDAO;
+    
+    @Override
+    public void init() throws ServletException {
+        employeeDAO = new EmployeeDAO();
+    }
+    
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+        
+        String action = request.getParameter("action");
+        
+        if (action == null) {
+            action = "list";
+        }
+        
+        try {
+            switch (action) {
+                case "new":
+                    showNewForm(request, response);
+                    break;
+                case "edit":
+                    showEditForm(request, response);
+                    break;
+                case "delete":
+                    deleteEmployee(request, response);
+                    break;
+                default:
+                    listEmployees(request, response);
+                    break;
+            }
+        } catch (Exception e) {
+            throw new ServletException(e);
+        }
+    }
+    
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+        
+        String action = request.getParameter("action");
+        
+        if (action == null) {
+            action = "list";
+        }
+        
+        try {
+            switch (action) {
+                case "add":
+                    addEmployee(request, response);
+                    break;
+                case "update":
+                    updateEmployee(request, response);
+                    break;
+                default:
+                    listEmployees(request, response);
+                    break;
+            }
+        } catch (Exception e) {
+            throw new ServletException(e);
+        }
+    }
+    
+    private void listEmployees(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+        
+        try {
+            request.setAttribute("employees", employeeDAO.getAllEmployees());
+            RequestDispatcher dispatcher = request.getRequestDispatcher("/employeeList.jsp");
+            dispatcher.forward(request, response);
+        } catch (Exception e) {
+            e.printStackTrace();
+            request.setAttribute("error", "Erreur lors de la récupération des employés: " + e.getMessage());
+            request.getRequestDispatcher("/employeeList.jsp").forward(request, response);
+        }
+    }
+    
+    private void showNewForm(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+        
+        RequestDispatcher dispatcher = request.getRequestDispatcher("/employeeForm.jsp");
+        dispatcher.forward(request, response);
+    }
+    
+    private void showEditForm(HttpServletRequest request, HttpServletResponse response) 
+            throws ServletException, IOException {
+        
+        try {
+            int id = Integer.parseInt(request.getParameter("id"));
+            Employee employee = employeeDAO.getEmployeeById(id);
+            request.setAttribute("employee", employee);
+            RequestDispatcher dispatcher = request.getRequestDispatcher("/employeeForm.jsp");
+            dispatcher.forward(request, response);
+        } catch (Exception e) {
+            e.printStackTrace();
+            request.setAttribute("error", "Erreur lors de la récupération de l'employé: " + e.getMessage());
+            request.getRequestDispatcher("/employeeList.jsp").forward(request, response);
+        }
+    }
+  /*  private double parseDoubleSafe(String value, double defaultValue) {
+        if (value == null) {
+            return defaultValue;
+        }
+        
+        value = value.trim();
+        if (value.isEmpty()) {
+            return defaultValue;
+        }
+        
+        try {
+            return Double.parseDouble(value);
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
+    }*/
+    private void addEmployee(HttpServletRequest request, HttpServletResponse response) 
+            throws IOException, ServletException {
+        
+        System.out.println("=== DEBUG addEmployee START ===");
+        
+        try {
+            // Afficher TOUS les paramètres reçus
+            System.out.println("All parameters received:");
+            Enumeration<String> paramNames = request.getParameterNames();
+            while (paramNames.hasMoreElements()) {
+                String paramName = paramNames.nextElement();
+                String paramValue = request.getParameter(paramName);
+                System.out.println("  " + paramName + " = '" + paramValue + "'");
+            }
+            
+            // Validation des champs obligatoires
+            String firstName = request.getParameter("firstName");
+            String lastName = request.getParameter("lastName");
+            String email = request.getParameter("email");
+            String salaryStr = request.getParameter("salary");
+            
+            System.out.println("Extracted values:");
+            System.out.println("  firstName = '" + firstName + "'");
+            System.out.println("  lastName = '" + lastName + "'");
+            System.out.println("  email = '" + email + "'");
+            System.out.println("  salaryStr = '" + salaryStr + "'");
+            
+            // Vérifier les champs obligatoires
+            if (firstName == null || firstName.trim().isEmpty() ||
+                lastName == null || lastName.trim().isEmpty() ||
+                email == null || email.trim().isEmpty()) {
+                
+                System.out.println("Validation failed: missing required fields");
+                request.setAttribute("error", "Tous les champs sont obligatoires");
+                request.getRequestDispatcher("/employeeForm.jsp").forward(request, response);
+                return;
+            }
+            
+            Employee employee = new Employee();
+            employee.setFirstName(firstName.trim());
+            employee.setLastName(lastName.trim());
+            employee.setEmail(email.trim());
+            
+            // Parse du salaire avec gestion robuste
+            double salary = 0.0;
+            System.out.println("Processing salary: '" + salaryStr + "'");
+            
+            if (salaryStr != null) {
+                salaryStr = salaryStr.trim();
+                System.out.println("Salary after trim: '" + salaryStr + "'");
+                
+                if (!salaryStr.isEmpty()) {
+                    try {
+                        salary = Double.parseDouble(salaryStr);
+                        System.out.println("Successfully parsed salary: " + salary);
+                        if (salary < 0) {
+                            System.out.println("Salary is negative, setting to 0.0");
+                            salary = 0.0;
+                        }
+                    } catch (NumberFormatException e) {
+                        System.out.println("NumberFormatException for salary: '" + salaryStr + "'");
+                        salary = 0.0;
+                    }
+                } else {
+                    System.out.println("Salary string is empty, using default 0.0");
+                }
+            } else {
+                System.out.println("Salary string is null, using default 0.0");
+            }
+            
+            employee.setSalary(salary);
+            System.out.println("Final employee object: " + employee);
+            
+            employeeDAO.addEmployee(employee);
+            System.out.println("Employee added successfully");
+            
+            response.sendRedirect(request.getContextPath() + "/employee");
+            
+        } catch (Exception e) {
+            System.err.println("EXCEPTION in addEmployee:");
+            e.printStackTrace();
+            request.setAttribute("error", "Erreur lors de l'ajout de l'employé: " + e.getMessage());
+            request.getRequestDispatcher("/employeeForm.jsp").forward(request, response);
+        }
+        
+        System.out.println("=== DEBUG addEmployee END ===");
+    }
+    
+    private void updateEmployee(HttpServletRequest request, HttpServletResponse response) 
+            throws IOException, ServletException {
+        
+        try {
+            Employee employee = new Employee();
+            employee.setId(Integer.parseInt(request.getParameter("id")));
+            employee.setFirstName(request.getParameter("firstName"));
+            employee.setLastName(request.getParameter("lastName"));
+            employee.setEmail(request.getParameter("email"));
+            
+            String salaryStr = request.getParameter("salary");
+            if (salaryStr != null && !salaryStr.trim().isEmpty()) {
+                employee.setSalary(Double.parseDouble(salaryStr));
+            } else {
+                employee.setSalary(0.0);
+            }
+            
+            employeeDAO.updateEmployee(employee);
+            response.sendRedirect(request.getContextPath() + "/employee");
+        } catch (Exception e) {
+            e.printStackTrace();
+            request.setAttribute("error", "Erreur lors de la mise à jour de l'employé: " + e.getMessage());
+            request.getRequestDispatcher("/employeeForm.jsp").forward(request, response);
+        }
+    }
+    
+    private void deleteEmployee(HttpServletRequest request, HttpServletResponse response) 
+            throws IOException, ServletException {
+        
+        try {
+            int id = Integer.parseInt(request.getParameter("id"));
+            employeeDAO.deleteEmployee(id);
+            response.sendRedirect(request.getContextPath() + "/employee");
+        } catch (Exception e) {
+            e.printStackTrace();
+            request.setAttribute("error", "Erreur lors de la suppression de l'employé: " + e.getMessage());
+            request.getRequestDispatcher("/employeeList.jsp").forward(request, response);
+        }
+    }
+}
